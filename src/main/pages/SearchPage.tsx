@@ -6,7 +6,9 @@ import Footer from "../components/Footer";
 import { TransResultZHTypes } from "../types/transResult";
 import { invoke } from "@tauri-apps/api/core";
 import SearchContent from "../components/SearchContent";
+import WordCardContent from "../components/WordCardContent";
 import { isImeKey, useOnWindowChange } from "../utils/useCustom";
+import { judgeSentence } from "../utils/tool";
 import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "@heroui/react";
 import CustomToast from "../components/CustomToast";
@@ -27,32 +29,45 @@ function SearchPage() {
         navigate("/", { replace: true, state: null });
     });
 
-    const translate = useCallback(async (text: string) => {
-        if (text.trim() === "") return;
-        const request = ++translationRequest.current;
-        const loadingStartedAt = performance.now();
-        setLoading(true);
-        setResults(null);
+    const translate = useCallback(
+        async (text: string) => {
+            if (text.trim() === "") return;
+            const request = ++translationRequest.current;
+            const loadingStartedAt = performance.now();
+            setLoading(true);
+            setResults(null);
 
-        try {
-            const res = await invoke<TransResultZHTypes>("fetch_trans_res", {
-                word: text,
-            });
-            if (request !== translationRequest.current) return;
-            await waitForCachePresentation(res, loadingStartedAt);
-            if (request !== translationRequest.current) return;
-            if (res.status === 200) {
-                setResults(res);
-            } else {
-                setResults(null);
+            try {
+                const res = await invoke<TransResultZHTypes>(
+                    "fetch_trans_res",
+                    {
+                        word: text,
+                    },
+                );
+                if (request !== translationRequest.current) return;
+                await waitForCachePresentation(res, loadingStartedAt);
+                if (request !== translationRequest.current) return;
+                if (res.status === 200) {
+                    const hasWordCard = res.data.wordCard.show;
+                    // 仅当是单个单词且有词典卡片时才进入详情页；
+                    // 短语/句子即使有卡片也留在本页内联展示。
+                    if (!judgeSentence(text) && hasWordCard) {
+                        navigate("/", { state: { data: res } });
+                    } else {
+                        setResults(res);
+                    }
+                } else {
+                    setResults(null);
+                }
+            } catch (err) {
+                console.error(err);
+                if (request === translationRequest.current) setResults(null);
+            } finally {
+                if (request === translationRequest.current) setLoading(false);
             }
-        } catch (err) {
-            console.error(err);
-            if (request === translationRequest.current) setResults(null);
-        } finally {
-            if (request === translationRequest.current) setLoading(false);
-        }
-    }, []);
+        },
+        [navigate],
+    );
 
     const handleSubmit = async (e: any) => {
         e.preventDefault();
@@ -113,6 +128,11 @@ function SearchPage() {
         };
     }, [location.key, translate]);
 
+    const wordCard = results?.data.wordCard;
+    const wordCardEntries = wordCard?.usualDict ?? [];
+    const hasWordCardContent = wordCardEntries.length > 0;
+    const secondQuery = wordCard?.secondQuery;
+
     return (
         <div className="pt-3 flex flex-col gap-3 h-screen overflow-hidden">
             <CustomToast />
@@ -160,8 +180,10 @@ function SearchPage() {
                         <p className="text-sm text-tagW">Loading...</p>
                     </div>
                 ) : results ? (
-                    results.data.wordCard?.secondQuery === undefined ||
-                    typeof results.data.wordCard.secondQuery === "string" ? (
+                    Array.isArray(secondQuery) && secondQuery.length > 0 ? (
+                        // 中文查询等返回词条列表的场景，保持原有列表展示
+                        <SearchContent results={secondQuery} />
+                    ) : (
                         <div className="p-3">
                             <div className="flex items-center gap-1.5 mb-0.5">
                                 <Hashtag
@@ -169,24 +191,25 @@ function SearchPage() {
                                     height={14}
                                     width={14}
                                 />
-
-                                <span className="text-xs  font-medium text-tagW tracking-wider">
-                                    翻译结果
+                                <span className="text-xs font-medium text-tagW tracking-wider">
+                                    {hasWordCardContent
+                                        ? "短语释义"
+                                        : "翻译结果"}
                                 </span>
                             </div>
-                            <p
-                                onClick={handleCopy}
-                                className="text-sm leading-relaxed text-mainTitleW cursor-pointer
-                                       transition-all duration-200 hover:text-mainBlueW active:scale-[0.98]
-                                       select-none"
-                            >
-                                {results.data.translate.dit}
-                            </p>
+                            {hasWordCardContent ? (
+                                <WordCardContent entries={wordCardEntries} />
+                            ) : (
+                                <p
+                                    onClick={handleCopy}
+                                    className="text-sm leading-relaxed text-mainTitleW cursor-pointer
+                                           transition-all duration-200 hover:text-mainBlueW active:scale-[0.98]
+                                           select-none"
+                                >
+                                    {results.data.translate.dit}
+                                </p>
+                            )}
                         </div>
-                    ) : (
-                        <SearchContent
-                            results={results.data.wordCard.secondQuery}
-                        />
                     )
                 ) : (
                     <div>

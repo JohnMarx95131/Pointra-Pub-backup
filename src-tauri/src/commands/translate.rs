@@ -76,7 +76,7 @@ async fn translate(
     // Cookie refresh and retries share one budget; a stale idle connection must not
     // leave the cursor card loading for an unbounded amount of time.
     let result = tokio::time::timeout(
-        std::time::Duration::from_secs(15),
+        std::time::Duration::from_secs(5),
         fetch_translation(&word, state, app),
     )
     .await;

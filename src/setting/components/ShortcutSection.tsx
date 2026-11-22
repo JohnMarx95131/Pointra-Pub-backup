@@ -150,7 +150,6 @@ export default function ShortcutSection({
                                                             width={12}
                                                             height={12}
                                                         />
-                                                        重置
                                                     </button>
                                                 )}
                                                 <button

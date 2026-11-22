@@ -130,6 +130,7 @@ pub fn init_point_listener(app_handle: AppHandle) {
                         let state = app.state::<AppState>();
                         if session.is_current(generation)
                             && !state.window_locked.load(Ordering::Relaxed)
+                            && !state.is_pinned.load(Ordering::Relaxed)
                         {
                             if let Some(window) = app.get_webview_window("main") {
                                 app.state::<crate::commands::translate::TranslationTasks>()

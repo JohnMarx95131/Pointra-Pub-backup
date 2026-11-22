@@ -19,6 +19,12 @@ pub fn update_hover_status(hovered: bool, state: State<'_, AppState>) {
     state.window_locked.store(hovered, Ordering::Relaxed);
 }
 
+// 更新窗口置顶状态（置顶时窗口固定位置，不跟随鼠标）
+#[tauri::command]
+pub fn update_pinned(pinned: bool, state: State<'_, AppState>) {
+    state.is_pinned.store(pinned, Ordering::Relaxed);
+}
+
 // 停止快捷键
 #[tauri::command]
 pub fn stop_shortcuts(app: AppHandle) {

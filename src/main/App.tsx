@@ -34,6 +34,11 @@ function App() {
 
     const updateConfig = useConfigStore((state) => state.update);
 
+    // 同步置顶状态到后端：置顶时窗口固定当前位置，不跟随鼠标。
+    useEffect(() => {
+        invoke("update_pinned", { pinned: isPinned }).catch(console.error);
+    }, [isPinned]);
+
     // 监听鼠标移入/出窗口
     useWindowListener(
         isPinned,

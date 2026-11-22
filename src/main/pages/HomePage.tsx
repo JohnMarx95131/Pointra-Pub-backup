@@ -105,6 +105,12 @@ function HomePage({
             }
         } else if (location.state?.word) {
             void fetchTranslate(location.state.word);
+        } else if (location.state?.data) {
+            // 搜索页搜索单词后直接带来结果，省去重复请求。
+            requestSequence.current += 1;
+            setError(null);
+            setFeedbackTitle("出错了");
+            setResult(location.state.data);
         }
     }, [location.key]);
 

@@ -11,7 +11,7 @@ use commands::cache::{
 use commands::config::{complete_setup, get_config, get_default_config, update_config};
 use commands::translate::{fetch_trans_res, TranslationTasks};
 use commands::window::{
-    hide_main_window, stop_shortcuts, trigger_update_check, update_hover_status,
+    hide_main_window, stop_shortcuts, trigger_update_check, update_hover_status, update_pinned,
 };
 use reqwest::Client;
 use std::sync::atomic::{AtomicBool, AtomicU64};
@@ -35,6 +35,7 @@ pub struct AppState {
     ocr_state: Arc<OcrState>,
     client: Client,
     window_locked: Arc<AtomicBool>,
+    is_pinned: Arc<AtomicBool>,
     audio_state: AudioState,
     config: Mutex<AppConfig>,
 }
@@ -53,6 +54,7 @@ pub fn run() {
         // 注册命令
         .invoke_handler(tauri::generate_handler![
             update_hover_status,
+            update_pinned,
             fetch_trans_res,
             hide_main_window,
             cache_stats,
@@ -96,6 +98,7 @@ pub fn run() {
                 ocr_state: OcrState::new(),
                 client: Client::new(),
                 window_locked: Arc::new(AtomicBool::new(false)),
+                is_pinned: Arc::new(AtomicBool::new(false)),
                 audio_state: AudioState::new(),
                 config: Mutex::new(config.clone()),
             });

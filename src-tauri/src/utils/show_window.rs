@@ -1,6 +1,8 @@
+use crate::AppState;
 use mouse_position::mouse_position::Mouse as MousePosition;
 use serde_json::json;
-use tauri::{Emitter, PhysicalPosition, Runtime, WebviewWindow};
+use std::sync::atomic::Ordering;
+use tauri::{Emitter, Manager, PhysicalPosition, Runtime, WebviewWindow};
 
 pub fn show_main_window<R: Runtime>(window: &WebviewWindow<R>, custom_x: i32, custom_y: i32) {
     if let MousePosition::Position { x, y } = MousePosition::get_mouse_position() {
@@ -14,6 +16,19 @@ pub fn show_main_window_at_position<R: Runtime>(
     custom_x: i32,
     custom_y: i32,
 ) {
+    // 置顶状态下窗口固定在当前位置，不跟随鼠标移动；必要时仅确保可见。
+    if window
+        .app_handle()
+        .state::<AppState>()
+        .is_pinned
+        .load(Ordering::Relaxed)
+    {
+        if !window.is_visible().unwrap_or(false) {
+            let _ = window.show();
+        }
+        return;
+    }
+
     let monitors = window.available_monitors().unwrap_or_default();
 
     let monitor = monitors.iter().find(|m| {
